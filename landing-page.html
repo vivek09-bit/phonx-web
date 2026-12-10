@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Callflow Studio — AI Calling for Modern Teams</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @theme {
+      --color-background: #030303;
+      --color-foreground: #ffffff;
+      --color-card: #0a0a0c;
+      --color-card-hover: #121214;
+      --color-primary: #8b5cf6;
+      --color-primary-hover: #7c3aed;
+      --color-primary-foreground: #ffffff;
+      --color-muted-foreground: #a1a1aa;
+      --color-accent: #8b5cf6;
+      --border: rgba(255,255,255,0.08);
+      --radius: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: #030303;
+      color: #ffffff;
+      font-family: "Inter", system-ui, sans-serif;
+      line-height: 1.6;
+      letter-spacing: -0.01em;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: "Outfit", system-ui, sans-serif; }
+    .font-inter { font-family: "Inter", system-ui, sans-serif; }
+
+    .header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(3, 3, 3, 0.7);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .container {
+      max-width: 1200px; margin: 0 auto;
+      padding: 0 max(24px, env(safe-area-inset-left, 0px));
+    }
+
+    .nav {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 80px;
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 12px;
+      font-family: "Outfit", system-ui, sans-serif;
+      font-weight: 700; font-size: 22px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+
+    .logo-mark {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+      border-radius: 10px;
+      display: grid; place-items: center;
+      color: white;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+    }
+
+    .nav-links {
+      display: flex; gap: 40px; font-size: 14px; font-weight: 600; color: #a1a1aa;
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+
+    .nav-links a:hover { color: #fff; }
+
+    .hero {
+      position: relative; padding: 160px 0 200px; min-height: 90vh;
+      display: flex; align-items: center;
+    }
+
+    .hero-content {
+      position: relative; z-index: 10; max-width: 680px;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 16px; border-radius: 99px;
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.2);
+      color: #a78bfa;
+      font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.15em;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: clamp(44px, 8vw, 84px);
+      line-height: 1.05; font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .hero-p {
+      font-size: clamp(18px, 2vw, 20px); color: #a1a1aa;
+      margin-bottom: 40px; max-width: 540px; line-height: 1.6;
+    }
+
+    /* The "Opticore" Living Element */
+    .hero-visual {
+      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+      width: 600px; height: 600px; z-index: 0; pointer-events: none;
+      overflow: hidden;
+    }
+
+    .liquid-object {
+      position: absolute; inset: 0;
+      filter: url('#liquid-filter');
+    }
+
+    .blob-layer {
+      position: absolute; width: 350px; height: 350px;
+      border-radius: 50%; mix-blend-mode: screen;
+      opacity: 0.6;
+    }
+
+    .blob-1 { background: radial-gradient(circle, #8b5cf6 0%, transparent 70%); top: 10%; left: 10%; animation: morph-liquid 20s ease-in-out infinite alternate; }
+    .blob-2 { background: radial-gradient(circle, #3b82f6 0%, transparent 70%); bottom: 10%; right: 10%; animation: morph-liquid 25s ease-in-out infinite alternate-reverse; }
+    .blob-3 { background: radial-gradient(circle, #10b981 0%, transparent 70%); top: 30%; left: 40%; animation: morph-liquid 30s ease-in-out infinite alternate; }
+    .blob-4 { background: radial-gradient(circle, #f59e0b 0%, transparent 70%); bottom: 20%; right: 30%; animation: morph-liquid 22s ease-in-out infinite alternate; }
+    .blob-5 { background: radial-gradient(circle, #ec4899 0%, transparent 70%); top: 50%; right: 20%; animation: morph-liquid 28s ease-in-out infinite alternate-reverse; }
+
+    @keyframes morph-liquid {
+      0% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(0, 0) scale(1) rotate(0deg); }
+      33% { border-radius: 45% 55% 60% 40% / 50% 50% 50% 50%; transform: translate(50px, -50px) scale(1.1) rotate(120deg); }
+      66% { border-radius: 30% 70% 40% 60% / 70% 30% 60% 40%; transform: translate(100px, 100px) scale(0.9) rotate(240deg); }
+      100% { border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; transform: translate(0, 0) scale(1) rotate(360deg); }
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 16px 32px; border-radius: 14px; font-weight: 600;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer;
+    }
+
+    .btn-primary {
+      background: #8b5cf6;
+      color: white;
+      box-shadow: 0 10px 30px -5px rgba(139, 92, 246, 0.4);
+    }
+
+    .btn-primary:hover {
+      background: #7c3aed;
+      transform: translateY(-2px);
+      box-shadow: 0 20px 40px -8px rgba(139, 92, 246, 0.5);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.25);
+    }
+
+    .section { padding: 140px 0; }
+    .section-title {
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .section-desc {
+      color: #a1a1aa;
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 80px;
+      font-size: clamp(16px, 2vw, 18px);
+    }
+
+    .features-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 32px;
+    }
+
+    .feature-card {
+      padding: 48px; border-radius: 24px;
+      background: rgba(10, 10, 12, 0.8);
+      border: 1px solid rgba(255,255,255,0.05);
+      transition: all 0.4s ease;
+    }
+
+    .feature-card:hover {
+      border-color: #8b5cf6;
+      transform: translateY(-8px);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .feature-icon {
+      width: 56px; height: 56px;
+      border-radius: 14px;
+      background: rgba(139, 92, 246, 0.1);
+      color: #8b5cf6;
+      display: grid; place-items: center;
+      margin-bottom: 24px;
+    }
+
+    .pricing-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 32px;
+    }
+
+    .pricing-card {
+      padding: 48px; border-radius: 24px;
+      background: #0a0a0c;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: all 0.3s ease;
+    }
+
+    .pricing-card:hover {
+      border-color: rgba(139, 92, 246, 0.3);
+    }
+
+    .pricing-card.featured {
+      background: linear-gradient(180deg, rgba(139, 92, 246, 0.08) 0%, #0a0a0c 100%);
+      border-color: rgba(139, 92, 246, 0.4);
+      position: relative;
+    }
+
+    .pricing-card.featured::before {
+      content: "Most Popular";
+      position: absolute;
+      top: -12px; left: 50%;
+      transform: translateX(-50%);
+      background: #8b5cf6;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 16px;
+      border-radius: 99px;
+    }
+
+    .teal-stripe {
+      background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 24px,
+        rgba(139, 92, 246, 0.03) 24px,
+        rgba(139, 92, 246, 0.03) 48px
+      );
+    }
+
+    footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      background: linear-gradient(180deg, rgba(255,255,255,0.015) 0%, #020203 100%);
+      padding: 80px 0 40px;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-visual { width: 450px; height: 450px; right: -2%; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .hero { padding: 120px 0 100px; text-align: center; }
+      .hero-content { max-width: 100%; }
+      .hero-p { margin-left: auto; margin-right: auto; }
+      .hero-visual {
+        width: 350px; height: 350px;
+        top: auto; bottom: -50px;
+        right: 50%;
+        transform: translateX(50%);
+        opacity: 0.4;
+      }
+      .nav-links { display: none; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 40px; }
+      .footer-col:first-child { grid-column: span 2; }
+    }
+
+    @media (max-width: 640px) {
+      .nav { flex-wrap: wrap; }
+      .hero-visual { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="container">
+      <nav class="nav">
+        <a href="#" class="logo">
+          <span class="logo-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8v8M17 7v10M3 11v2M21 10v4"/></svg>
+          </span>
+          <span>Callflow</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it Works</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#company">Company</a>
+        </div>
+        <div class="flex gap-3">
+          <a href="/app" class="btn btn-secondary py-2.5 px-5 text-sm hidden sm:inline-flex">Sign In</a>
+          <a href="/app" class="btn btn-primary py-2.5 px-5 text-sm">Get Started</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-visual">
+          <div class="liquid-object">
+            <div class="blob-layer blob-1"></div>
+            <div class="blob-layer blob-2"></div>
+            <div class="blob-layer blob-3"></div>
+            <div class="blob-layer blob-4"></div>
+            <div class="blob-layer blob-5"></div>
+          </div>
+        </div>
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]"></span>
+            v2.0 is now live — AI calling for modern teams
+          </div>
+          <h1 class="font-display">
+            AI that handles <span class="text-primary">your calls</span><br>
+            so you don't have to.
+          </h1>
+          <p class="hero-p">
+            Build, deploy, and manage human-like voice agents that handle your customer support, appointments, and qualifying workflows — without hiring a single support agent.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <a href="/app" class="btn btn-primary text-base">
+              Start Building Free
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="#how-it-works" class="btn btn-secondary text-base">
+              See How It Works
+            </a>
+          </div>
+          <div class="mt-12 flex items-center gap-6 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+            <span class="text-xs font-bold uppercase tracking-widest text-zinc-500">Trusted by:</span>
+            <span class="text-xl font-bold font-display">ACME</span>
+            <span class="text-xl font-bold font-display">GLOBEX</span>
+            <span class="text-xl font-bold font-display">SOYLENT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section border-t">
+      <div class="container">
+        <h2 class="section-title font-display">Everything you need to automate your calls.</h2>
+        <p class="section-desc">Build a calling workforce with no infrastructure. No onboarding. No contractors. Just results.</p>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Human-like Voice Synthesis</h3>
+            <p class="text-muted-foreground">Latency-free conversations that sound indistinguishable from human agents. Support 50+ languages with emotion, pauses, and nuance built-in.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Infinite Context Window</h3>
+            <p class="text-muted-foreground">Your agents remember every conversation. Complex multi-step workflows, conditional logic, and live CRM integrations work out of the box.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Visual Flow Builder</h3>
+            <p class="text-muted-foreground">No coding required. Drag-and-drop your calling logic with a powerful, visual canvas. Test in real-time before publishing to production.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Human Handoff</h3>
+            <p class="text-muted-foreground">When the conversation gets complex, seamlessly transfer to a human agent. Full call context, transcripts, and decision history preserved.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Real-time Translations</h3>
+            <p class="text-muted-foreground">Speak your language, reach global customers. Your agents can understand and respond in 100+ languages instantly.</p>
+          </div>
+
+          <div class="feature-card">
+            <div class="feature-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-semibold mb-3">Knowledge Base</h3>
+            <p class="text-muted-foreground">Upload your docs, FAQs, and docs. Your agents automatically ingest and use them during conversations for accurate responses.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section teal-stripe">
+      <div class="container">
+        <h2 class="section-title font-display">Built for human comfort.</h2>
+        <p class="section-desc">We study psychology-first design to reduce cognitive load and build trust from the first hello.</p>
+
+        <div class="grid md:grid-cols-2 gap-16 items-start">
+          <div>
+            <div class="space-y-6">
+              <div class="flex gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-display text-xl font-semibold mb-2">Calm, neutral interfaces</h3>
+                  <p class="text-muted-foreground text-sm">No flashing lights, no forms that make people think twice. Pure, focused interaction designed to feel natural.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9.09 9 3.83 3.83L16.91 12"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-display text-xl font-semibold mb-2">Clear visual hierarchy</h3>
+                  <p class="text-muted-foreground text-sm">Every element has its place. Actions are obvious, text is skimmable, and people never feel lost.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-4">
+                <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-gray-800 flex items-center justify-center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                </div>
+                <div>
+                  <h3 class="font-display text-xl font-semibold mb-2">Ergonomic, responsive controls</h3>
+                  <p class="text-muted-foreground text-sm">Buttons are big enough to tap, text is legible at small sizes, and the whole interface breathes evenly.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative rounded-3xl bg-gradient-to-br from-violet-500/10 to-blue-500/10 border border-white/10 p-8 flex items-center justify-center overflow-hidden">
+            <div class="absolute inset-0 overflow-hidden rounded-3xl">
+              <div class="absolute top-10 left-10 w-40 h-40 bg-violet-500/20 rounded-full blur-3xl"></div>
+              <div class="absolute bottom-10 right-10 w-40 h-40 bg-blue-500/20 rounded-full blur-3xl"></div>
+            </div>
+            <div class="relative w-full max-w-sm">
+              <div class="text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 text-primary mb-4">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <h3 class="font-display text-2xl font-semibold mb-2">Conversations at scale</h3>
+                <p class="text-muted-foreground text-sm mb-6">Join 500+ companies using Callflow to handle millions of calls with 4.9/5 customer satisfaction.</p>
+                <button class="btn btn-primary w-full">See Social Proof</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section">
+      <div class="container">
+        <h2 class="section-title font-display">Simple, transparent pricing.</h2>
+        <p class="section-desc">Start free, scale as you grow. No hidden fees. Cancel anytime.</p>
+
+        <div class="pricing-grid">
+          <div class="pricing-card">
+            <h3 class="font-display text-xl font-semibold mb-2">Starter</h3>
+            <p class="text-muted-foreground text-sm mb-6">For solo founders and side projects.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-bold font-display">Free</span>
+              <span class="text-muted-foreground text-sm">/ever</span>
+            </div>
+            <ul class="space-y-3 mb-8">
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                500 minutes/month
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                1 voice agent
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Basic flow builder
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Email support
+              </li>
+            </ul>
+            <button class="btn btn-secondary w-full">Get Started</button>
+          </div>
+
+          <div class="pricing-card featured">
+            <h3 class="font-display text-xl font-semibold mb-2">Pro</h3>
+            <p class="text-muted-foreground text-sm mb-6">For growing teams with real workloads.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-bold font-display">$49</span>
+              <span class="text-muted-foreground text-sm">/month</span>
+              <span class="block text-xs text-muted-foreground mt-1">per 1000 minutes</span>
+            </div>
+            <ul class="space-y-3 mb-8">
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                10,000 minutes/month
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                5 voice agents
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Priority processing (100ms latency)
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Knowledge base integration
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Email + chat support
+              </li>
+            </ul>
+            <button class="btn btn-primary w-full">Start Pro Trial</button>
+          </div>
+
+          <div class="pricing-card">
+            <h3 class="font-display text-xl font-semibold mb-2">Team</h3>
+            <p class="text-muted-foreground text-sm mb-6">For departments and large organizations.</p>
+            <div class="mb-6">
+              <span class="text-4xl font-bold font-display">$199</span>
+              <span class="text-muted-foreground text-sm">/month</span>
+            </div>
+            <ul class="space-y-3 mb-8">
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Unlimited minutes
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Unlimited agents
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Custom voice models (50 voices)
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                CRM integrations (HubSpot, Salesforce, etc.)
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                White-label option
+              </li>
+              <li class="flex items-center gap-2 text-sm">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-500"><polyline points="20 6 9 17 4 12"/></svg>
+                Dedicated support & success manager
+              </li>
+            </ul>
+            <button class="btn btn-secondary w-full">Contact Sales</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section border-t teal-stripe">
+      <div class="container">
+        <h2 class="section-title font-display">How Callflow works.</h2>
+        <p class="section-desc">From zero to live calls in under 5 minutes.</p>
+
+        <div class="grid md:grid-cols-3 gap-8 mt-12">
+          <div class="text-center">
+            <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-6">
+              <span class="text-2xl font-bold font-display">1</span>
+            </div>
+            <h3 class="font-display text-lg font-semibold mb-3">Build your agent</h3>
+            <p class="text-muted-foreground text-sm">Use our visual builder to design your conversation flow — or let AI generate one from your FAQ and knowledge base.</p>
+          </div>
+
+          <div class="text-center">
+            <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-6">
+              <span class="text-2xl font-bold font-display">2</span>
+            </div>
+            <h3 class="font-display text-lg font-semibold mb-3">Test everything</h3>
+            <p class="text-muted-foreground text-sm">Try your agent live with our interactive dialer. Adjust tone, latency, and responses until it feels perfect.</p>
+          </div>
+
+          <div class="text-center">
+            <div class="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mx-auto mb-6">
+              <span class="text-2xl font-bold font-display">3</span>
+            </div>
+            <h3 class="font-display text-lg font-semibold mb-3">Go live now</h3>
+            <p class="text-muted-foreground text-sm">Connect your own number or get a local number instantly. Your agent starts taking calls — humans and AI together.</p>
+          </div>
+        </div>
+
+        <div class="text-center mt-16">
+          <a href="/app" class="btn btn-primary text-lg inline-flex items-center">
+            Start building free
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="ml-2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <p class="mt-4 text-sm text-muted-foreground">No credit card required. Free forever plan included.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section bg-zinc-900 border-t">
+      <div class="container">
+        <h2 class="section-title font-display">Ready to transform your calls?</h2>
+        <p class="section-desc">Join 500+ companies already using Callflow to handle millions of calls monthly.</p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center mt-12">
+          <a href="/app" class="btn btn-primary text-xl px-12 py-5">Start Building Free</a>
+          <a href="#pricing" class="btn btn-secondary text-xl px-12 py-5">See Pricing</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-12">
+        <div>
+          <h4 class="font-display text-sm font-semibold mb-6">Product</h4>
+          <ul class="space-y-3">
+            <li><a href="#features" class="text-muted-foreground hover:text-white transition-colors text-sm">Features</a></li>
+            <li><a href="#pricing" class="text-muted-foreground hover:text-white transition-colors text-sm">Pricing</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">API Documentation</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Voice Templates</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-semibold mb-6">Solutions</h4>
+          <ul class="space-y-3">
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Customer Support</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Sales & Qualifying</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Appointment Booking</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">IVR Systems</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-semibold mb-6">Company</h4>
+          <ul class="space-y-3">
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">About Us</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Blog</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Careers</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Contact</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-display text-sm font-semibold mb-6">Legal</h4>
+          <ul class="space-y-3">
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Privacy Policy</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Terms of Service</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">Cookie Policy</a></li>
+            <li><a href="#" class="text-muted-foreground hover:text-white transition-colors text-sm">GDPR</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+          <div class="logo-mark w-8 h-8">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8v8M17 7v10M3 11v2M21 10v4"/></svg>
+          </div>
+          <span class="font-display font-semibold">Callflow Studio</span>
+        </div>
+        <p class="text-xs text-muted-foreground">© 2026 Callflow. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <svg style="display:none">
+    <defs>
+      <filter id="liquid-filter">
+        <feTurbulence type="fractalNoise" baseFrequency="0.003" numOctaves="4" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="80" xChannelSelector="R" yChannelSelector="G" />
+        <feGaussianBlur stdDeviation="15" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 25 -10" />
+      </filter>
+    </defs>
+  </svg>
+
+</body>
+</html>

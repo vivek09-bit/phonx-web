@@ -1,0 +1,469 @@
+// use prisma-8
+
+// Callflow data contract — identity, tenancy, telephony, catalog, agents, calls, outreach, money, ops.
+// Design: plan/multi-tenant-system.md, plan/telephony-and-database.md, plan/features.md.
+// Naming rule: physical name is org (orgs, org_id); the UI says "workspace".
+// Prisma 8: datasource/generator blocks are not used; see prisma.config.ts.
+
+// ---------------------------------------------------------------- identity
+model User {
+  id               String    @id @onCreate(cuid(2))
+  email            String    @unique
+  name             String?
+  passwordHash     String?
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime  @default(now()) @onCreate(now())
+  updatedAt        temporal.UpdatedAt
+
+  memberships      Membership[]
+  invitesSent      Invitation[] @relation("InvitedBy")
+  invitesUsed      Invitation[] @relation("AcceptedBy")
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+  COMPLIANCE
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+  EXPIRED
+}
+
+model Org {
+  id             String            @id @onCreate(cuid(2))
+  name           String
+  slug           String            @unique
+  timezone       String            @default("Asia/Kolkata")
+  status         String            @default("ACTIVE")
+  plan           String            @default("pilot")
+  gstin          String?
+  concurrencyCap Int               @default(5)
+  dailySpendCap  Decimal           @default(0)
+  deletedAt      DateTime?
+  createdAt      DateTime         @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  members       Membership[]
+  invitations   Invitation[]
+  trunks        SipTrunk[]
+  numbers       PhoneNumber[]
+  agents        AiAgent[]
+  calls         Call[]
+  contacts      Contact[]
+  knowledge     KnowledgeItem[]
+  dispatchRules DispatchRule[]
+  campaigns     Campaign[]
+  orders        Order[]
+  invoices      Invoice[]
+  auditLogs     AuditLog[]
+  compliance    ComplianceProfile[]
+
+  @@index([status])
+}
+
+model Membership {
+  id        String   @id @onCreate(cuid(2))
+  userId    String
+  orgId     String
+  role      Role     @default(MEMBER)
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org  Org  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+}
+
+model Invitation {
+  id           String           @id @onCreate(cuid(2))
+  email        String
+  orgId        String
+  role         Role             @default(MEMBER)
+  tokenHash    String           @unique
+  status       InvitationStatus @default(PENDING)
+  note         String?
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  acceptedById String?
+  invitedById  String
+  createdAt    DateTime         @default(now()) @onCreate(now())
+
+  org        Org   @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  invitedBy  User   @relation("InvitedBy", fields: [invitedById], references: [id])
+  acceptedBy User?  @relation("AcceptedBy", fields: [acceptedById], references: [id])
+
+  @@unique([orgId, email, status])
+  @@index([orgId, status])
+  @@index([email, status])
+}
+
+// --------------------------------------------------------------- telephony
+model SipProvider {
+  id          String     @id @onCreate(cuid(2))
+  slug        String     @unique
+  displayName String
+  authModes   String[]   @default([])
+  transports  String[]   @default([])
+  defaultPort Int        @default(5060)
+  setupHint   String?
+  docsUrl     String?
+  status      String     @default("active")
+  createdAt   DateTime   @default(now()) @onCreate(now())
+
+  trunks SipTrunk[]
+}
+
+enum TrunkDirection {
+  INBOUND
+  OUTBOUND
+  BOTH
+}
+
+enum TrunkAuth {
+  IP_ALLOWLIST
+  REGISTRATION
+  NONE
+}
+
+enum TrunkStatus {
+  DRAFT
+  VERIFYING
+  LIVE
+  DEGRADED
+  FAILED
+  DISABLED
+}
+
+model SipTrunk {
+  id             String            @id @onCreate(cuid(2))
+  orgId          String
+  label          String
+  providerId     String
+  direction      TrunkDirection    @default(BOTH)
+  authType       TrunkAuth         @default(IP_ALLOWLIST)
+  host           String
+  port           Int               @default(5060)
+  transport      String            @default("udp")
+  username       String?
+  secretCipher   Bytes?
+  cipherKeyId    String?
+  allowedIps     String[]          @default([])
+  outboundNumber String?
+  status         TrunkStatus       @default(DRAFT)
+  lastVerifiedAt DateTime?
+  lastError      String?
+  createdAt      DateTime          @default(now()) @onCreate(now())
+  updatedAt      temporal.UpdatedAt
+
+  org      Org       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  provider SipProvider @relation(fields: [providerId], references: [id])
+  health   TrunkHealth[]
+
+  @@index([orgId, status])
+}
+
+enum NumberStatus {
+  PROVISIONING
+  ACTIVE
+  ERROR
+}
+
+enum NumberSource {
+  BYO
+  PLATFORM
+}
+
+model PhoneNumber {
+  id              String        @id @onCreate(cuid(2))
+  orgId           String
+  number          String
+  status          NumberStatus  @default(PROVISIONING)
+  trunkId         String?
+  agentId         String?
+  inboundEnabled  Boolean       @default(true)
+  outboundEnabled Boolean       @default(false)
+  callerIdPolicy  String        @default("own_only")
+  dispatchRuleId  String?
+  verifiedAt      DateTime?
+  createdAt       DateTime      @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+
+  org         Org         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  trunk       SipTrunk?  @relation(fields: [trunkId], references: [id], onDelete: SetNull)
+  agent       AiAgent?   @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  dispatchRule DispatchRule? @relation(fields: [dispatchRuleId], references: [id], onDelete: SetNull)
+  calls       Call[]
+
+  @@index([orgId, status])
+  @@index([agentId])
+}
+
+model TrunkHealth {
+  id        String   @id @onCreate(cuid(2))
+  trunkId   String
+  check     String
+  ok        Boolean
+  sipStatus String?
+  latencyMs Int?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  trunk SipTrunk @relation(fields: [trunkId], references: [id], onDelete: Cascade)
+
+  @@index([trunkId, createdAt])
+}
+
+// --------------------------------------------------------------- catalog (CAT)
+model Voice {
+  id              String   @id @onCreate(cuid(2))
+  orgId           String?
+  name            String
+  gender          String?
+  language        String?
+  provider        String?
+  providerVoiceId String?
+  previewAudio    String?
+  costRate        Decimal?
+  status          String   @default("active")
+  retiredAt       DateTime?
+  createdAt       DateTime @default(now()) @onCreate(now())
+  updatedAt       temporal.UpdatedAt
+  @@index([orgId])
+}
+
+model Language {
+  id       String @id @onCreate(cuid(2))
+  code     String @unique
+  name     String
+  sstConfig String?
+  ttsConfig String?
+  status   String @default("active")
+  createdAt DateTime @default(now()) @onCreate(now())
+}
+
+enum IntelligenceTier {
+  FAST
+  BALANCED
+  SMART
+}
+
+model IntelligenceTierModel {
+  id       String @id @onCreate(cuid(2))
+  tier     IntelligenceTier @unique
+  provider String
+  model    String
+  ratePerMin Decimal?
+  status   String @default("active")
+}
+
+// --------------------------------------------------------------- agents (BLD)
+model AiAgent {
+  id            String   @id @onCreate(cuid(2))
+  orgId         String
+  name          String
+  status        String   @default("draft")
+  voiceId       String?
+  language      String?
+  prompt        String?
+  firstMessage  String?
+  tools         String[] @default([])
+  maxDurationSec Int?
+  temperature  Decimal?
+  version      Int      @default(1)
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  org    Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  numbers PhoneNumber[]
+
+  @@index([orgId])
+}
+
+// --------------------------------------------------------------- calls (CALL)
+enum CallStatus {
+  QUEUED
+  RINGING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  NO_ANSWER
+  BUSY
+  REJECTED
+}
+
+model Call {
+  id          String   @id @onCreate(cuid(2))
+  orgId      String
+  numberId   String?
+  agentId    String?
+  direction  String?
+  status     CallStatus @default(QUEUED)
+  endReason  String?
+  startedAt  DateTime?
+  endedAt    DateTime?
+  durationSec Int?
+  cost       Decimal?
+  recordingConsent String?
+  transcript Text?
+  summary    String?
+  outcome    String?
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  org    Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  number PhoneNumber? @relation(fields: [numberId], references: [id], onDelete: SetNull)
+  agent  AiAgent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, status])
+  @@index([orgId, startedAt])
+}
+
+// --------------------------------------------------------------- knowledge & outreach
+model KnowledgeItem {
+  id        String   @id @onCreate(cuid(2))
+  orgId     String
+  title     String?
+  content   String?
+  tags      String[] @default([])
+  source    String?
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model DispatchRule {
+  id          String   @id @onCreate(cuid(2))
+  orgId       String
+  name        String
+  matchJson   Json?
+  action      String?
+  contactIds  String[] @default([])
+  agentIds    String[] @default([])
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model Contact {
+  id          String   @id @onCreate(cuid(2))
+  orgId       String
+  name        String?
+  phone       String?
+  email       String?
+  tags        String[] @default([])
+  optedOutAt DateTime?
+  createdAt   DateTime @default(now()) @onCreate(now())
+  updatedAt  temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  STOPPED
+}
+
+model Campaign {
+  id         String   @id @onCreate(cuid(2))
+  orgId      String
+  name       String
+  status     CampaignStatus @default(DRAFT)
+  agentIds   String[] @default([])
+  contactIds String[] @default([])
+  message    String?
+  startAt    DateTime?
+  endAt      DateTime?
+  createdAt  DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, status])
+}
+
+// --------------------------------------------------------------- money (BIL)
+model Order {
+  id           String   @id @onCreate(cuid(2))
+  orgId        String
+  contactId    String?
+  agentId      String?
+  amount       Decimal
+  currency     String   @default("INR")
+  status       String   @default("pending")
+  deliveryStatus String?
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  org     Org     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  agent   AiAgent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, status])
+}
+
+model Invoice {
+  id      String   @id @onCreate(cuid(2))
+  orgId   String
+  number   String
+  amount   Decimal
+  status  String   @default("DRAFT")
+  issuedAt DateTime?
+  dueAt   DateTime?
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, number])
+}
+
+// --------------------------------------------------------------- ops (ADM/SEC)
+model AuditLog {
+  id        String   @id @onCreate(cuid(2))
+  orgId    String?
+  userId    String?
+  action    String
+  entity    String?
+  entityId String?
+  metadata Json?
+  createdAt DateTime @default(now()) @onCreate(now())
+
+  org Org?  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([orgId, createdAt])
+}
+
+model ComplianceProfile {
+  id       String @id @onCreate(cuid(2))
+  orgId    String
+  lenderName String?
+  recordingDisclosure String?
+  noThirdPartyDuesTalk Boolean @default(false)
+  humanEscalationOnDistress Boolean @default(true)
+  retentionDays Int?
+  legalHoldAt DateTime?
+  createdAt DateTime @default(now()) @onCreate(now())
+  updatedAt temporal.UpdatedAt
+
+  org Org @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
